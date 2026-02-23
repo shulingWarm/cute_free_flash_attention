@@ -78,8 +78,8 @@ __global__ void flash_attention(
     constexpr u32 MMA_K_LOOP_NUM = HEAD_DIM / MMA_K_SIZE; // 参考值: 128/16=8
 
     // 用u32的形式加载时候的加载量
-    constexpr u32 U32_MMA_A_THREAD_SIZE = MMA_A_THREAD_SIZE * sizeof(u32) / sizeof(T); // 参考值: 8*2/4=4
-    constexpr u32 U32_MMA_B_THREAD_SIZE = MMA_B_THREAD_SIZE * sizeof(u32) / sizeof(T); // 参考值: 4*2/4=2
+    constexpr u32 U32_MMA_A_THREAD_SIZE = MMA_A_THREAD_SIZE * sizeof(T) / sizeof(u32); // 参考值: 8*2/4=4
+    constexpr u32 U32_MMA_B_THREAD_SIZE = MMA_B_THREAD_SIZE * sizeof(T) / sizeof(u32); // 参考值: 4*2/4=2
     // mma的输出矩阵的寄存器
     constexpr u32 THREAD_OUTPUT_REG_SIZE = MMA_N_SIZE*MMA_M_SIZE/WARP_SIZE; // 参考值: 32*16/32=4
 
