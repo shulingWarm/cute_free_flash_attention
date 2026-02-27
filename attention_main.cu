@@ -330,7 +330,7 @@ __global__ void flash_attention(
         for(u32 id_mma_read=0;id_mma_read<MMA_B_THREAD_SIZE;++id_mma_read) {
             u32 target_tid = ((in_warp_offset & 3) << 3) | ((id_mma_read & 1) << 2) | (in_warp_offset >> 3);
             u32 target_vid = (id_mma_read & 2) | ((in_warp_offset >> 2) & 1);
-            *((T*)mma_b_reg + id_mma_read) = __shfl_sync(u32(-1), 
+            *((T*)mma_b_reg + id_mma_read) = (T)__shfl_sync(u32(-1), 
                 mma_output_reg[target_vid], target_tid);
         }
 
