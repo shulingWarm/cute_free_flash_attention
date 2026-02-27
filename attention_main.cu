@@ -328,7 +328,7 @@ __global__ void flash_attention(
         for(u32 id_mma_read=0;id_mma_read<MMA_B_THREAD_SIZE;++id_mma_read) {
             u32 target_tid = ((in_warp_offset & 3) << 3) | ((id_mma_read & 1) << 2) | (in_warp_offset >> 3);
             u32 target_vid = (id_mma_read & 2) | ((in_warp_offset >> 2) & 1);
-            *((T*)mma_b_reg + id_mma_read) = __shfl_sync(u32(-1), 
+            *((T*)mma_b_reg + id_mma_read) = (T)__shfl_sync(u32(-1), 
                 mma_output_reg[target_vid], target_tid);
         }
 
@@ -434,14 +434,14 @@ int main() {
     constexpr u32 THREAD_PER_BLOCK = 128;
 
     // 使用debug矩阵的情况下，将矩阵改成使用顺序赋值
-    constexpr bool USE_DEBUG_MAT = 
-#ifdef DEBUG_FLAG
-        true;
-#else
-        false;
-#endif
+    constexpr bool USE_DEBUG_MAT = false;
+// #ifdef DEBUG_FLAG
+//         true;
+// #else
+//         false;
+// #endif
 
-    using MainType = unsigned short int;
+    using MainType = bf16;
 
     // 初始化qkvo 四个tensor，大小都相同 
     MainType* query = (MainType*)malloc(TOTAL_SIZE * sizeof(MainType));
