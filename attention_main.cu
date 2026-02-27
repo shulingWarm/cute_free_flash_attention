@@ -2,6 +2,7 @@
 #include"rand_generator.h"
 #include<cuda_runtime.h>
 #include <cutlass/bfloat16.h>
+#include"integrate_print.h"
 
 using bf16 = cutlass::bfloat16_t;
 
@@ -530,4 +531,6 @@ int main() {
         std::cout<<std::endl;
     }
 #endif
+    print_softmax(query, key, value, );
 }
+
