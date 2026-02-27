@@ -3,10 +3,7 @@
 #include<cuda_runtime.h>
 #include <cutlass/bfloat16.h>
 #include"integrate_print.h"
-
-using bf16 = cutlass::bfloat16_t;
-
-using u32=unsigned int;
+#include"types.h"
 
 #define DEBUG_FLAG
 
@@ -531,6 +528,6 @@ int main() {
         std::cout<<std::endl;
     }
 #endif
-    print_softmax(query, key, value, );
+    print_softmax(query, key, value, {7,12,0}, 1, SEQ_LEN, HEAD_NUM, HEAD_DIM);
 }
 
