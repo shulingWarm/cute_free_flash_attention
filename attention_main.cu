@@ -293,6 +293,11 @@ __global__ void flash_attention(
             max_value_each_query[1] = max(max_value_each_query[1], __shfl_xor_sync(u32(-1), max_value_each_query[1], QUERY_SUM_XOR[id_step]));
         }
 
+        // 打印前4个线程的query最大值数据
+        if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1 && in_warp_offset<4) {
+            printf("thread %d max_value_each_query: %f, %f\n", threadIdx.x, max_value_each_query[0], max_value_each_query[1]);
+        }
+
         // 维护所有mma分数的指数和
         // 先把本地的两个数据加起来
         // 注意这里用的是指数和
@@ -516,17 +521,17 @@ int main() {
     cudaMemcpy(debug_tensor_cpu, debug_tensor, DEBUG_TENSOR_SIZE * sizeof(u32), cudaMemcpyDeviceToHost);
 
     // 打印debug tensor的内容
-    for(u32 id_row=0;id_row<32;++id_row) {
-        // 当前行的头指针
-        u32* row_ptr = debug_tensor_cpu + id_row * 64;
-        // 转换成main type的指针
-        MainType* main_type_ptr = (MainType*)row_ptr;
-        // 遍历打印每个数据
-        for(u32 id_data=0;id_data<128;++id_data) {
-            std::cout<<main_type_ptr[id_data]<<"\t";
-        }
-        std::cout<<std::endl;
-    }
+    // for(u32 id_row=0;id_row<32;++id_row) {
+    //     // 当前行的头指针
+    //     u32* row_ptr = debug_tensor_cpu + id_row * 64;
+    //     // 转换成main type的指针
+    //     MainType* main_type_ptr = (MainType*)row_ptr;
+    //     // 遍历打印每个数据
+    //     for(u32 id_data=0;id_data<128;++id_data) {
+    //         std::cout<<main_type_ptr[id_data]<<"\t";
+    //     }
+    //     std::cout<<std::endl;
+    // }
 #endif
     print_softmax(query, key, value, {7,12,0}, 1, SEQ_LEN, HEAD_NUM, HEAD_DIM);
 }
