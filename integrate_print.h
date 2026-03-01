@@ -72,11 +72,11 @@ void print_softmax(T* query, T* key, T* value,
         max_values[n] = temp_max;
     }
 
-    // 打印每个query行的最大值
-    log_stream << "Thread Block (" << thread_block.x << ", " << thread_block.y << "), Warp " 
-        << id_warp << " - Max Values per Query Row: ";
-    for(u32 n=0;n<8;++n) {
-        log_stream << max_values[n] << " ";
-    }
-    log_stream << std::endl;
+    // // 打印每个query行的最大值
+    // log_stream << "Thread Block (" << thread_block.x << ", " << thread_block.y << "), Warp " 
+    //     << id_warp << " - Max Values per Query Row: ";
+    // for(u32 n=0;n<8;++n) {
+    //     log_stream << max_values[n] << " ";
+    // }
+    // log_stream << std::endl;
 }

@@ -293,11 +293,6 @@ __global__ void flash_attention(
             max_value_each_query[1] = max(max_value_each_query[1], __shfl_xor_sync(u32(-1), max_value_each_query[1], QUERY_SUM_XOR[id_step]));
         }
 
-        // 打印前4个线程的query最大值数据
-        if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1 && in_warp_offset<4) {
-            printf("thread %d max_value_each_query: %f, %f\n", threadIdx.x, max_value_each_query[0], max_value_each_query[1]);
-        }
-
         // 维护所有mma分数的指数和
         // 先把本地的两个数据加起来
         // 注意这里用的是指数和
@@ -315,6 +310,11 @@ __global__ void flash_attention(
             // 叠加求和的历史数据
             score_sum[id_query_row] = score_sum[id_query_row]*
                 expf(max_value_query_bak[id_query_row] - max_value_each_query[id_query_row]) + temp_sum;
+        }
+
+        // 对于前4个线程，打印它的指数和
+        if (blockIdx.x == 12 && blockIdx.y == 7 && blockIdx.z == 0 && id_warp == 1 && in_warp_offset < 4) {
+            printf("query sum in thread %d %f %f\n", threadIdx.x, score_sum[0], score_sum[1]);
         }
 
         // 把output reg里面的数据正式换成attention score
