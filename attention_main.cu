@@ -403,7 +403,7 @@ __global__ void flash_attention(
                         2*(id_value/4) + ((in_warp_offset/4)%2);
                     u32 target_thread = 8*(in_warp_offset%4) + 4*(id_value%2) + in_warp_offset/8;
                     // 取出对应的数值
-                    f16_mma_a_reg[id_value] = __shfl_sync(u32(-1), 
+                    f16_mma_a_reg[id_value] = (T)__shfl_sync(u32(-1), 
                         f16_mma_a_reg_temp[target_value], target_thread);
                 }
             }
