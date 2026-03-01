@@ -293,15 +293,10 @@ __global__ void flash_attention(
             max_value_each_query[1] = max(max_value_each_query[1], __shfl_xor_sync(u32(-1), max_value_each_query[1], QUERY_SUM_XOR[id_step]));
         }
 
-        // 打印每个线程的前两个output数字
-        if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1) {
-            printf("thread %d output: %f, %f\n", threadIdx.x, mma_output_reg[0], mma_output_reg[1]);
-        }
-
         // 打印前4个线程的query最大值数据
-        // if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1 && in_warp_offset<4) {
-        //     printf("thread %d max_value_each_query: %f, %f\n", threadIdx.x, max_value_each_query[0], max_value_each_query[1]);
-        // }
+        if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1 && in_warp_offset<4) {
+            printf("thread %d max_value_each_query: %f, %f\n", threadIdx.x, max_value_each_query[0], max_value_each_query[1]);
+        }
 
         // 维护所有mma分数的指数和
         // 先把本地的两个数据加起来

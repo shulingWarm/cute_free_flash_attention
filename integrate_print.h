@@ -58,36 +58,25 @@ void print_softmax(T* query, T* key, T* value,
         }
     }
 
-    // 打印output矩阵的前8行
-    log_stream << "Thread Block (" << thread_block.x << ", " << thread_block.y << "), Warp " 
-        << id_warp << " - Output Matrix: " << std::endl;
-    for(u32 m=0;m<8;++m) {
-        for(u32 n=0;n<8;++n) {
-            log_stream << output[m*8+n] << " ";
-        }
-        log_stream << std::endl;
-    }
-
     // 准备每一行query的最大值
     float max_values[8];
     for(u32 n=0;n<8;++n) {
-        // output里面当前行的头指针
-        float* curr_output_row = output + n*8;
         // 寻找当前行的最大值
         float temp_max = -1e5f;
-        for(u32 k=0;k<8;++k) {
-            if(curr_output_row[k] > temp_max) {
-                temp_max = curr_output_row[k];
+        for(u32 k=0;k<16;++k) {
+            float temp_value = output[k*8+n];
+            if(temp_value > temp_max) {
+                temp_max = temp_value;
             }
         }
         max_values[n] = temp_max;
     }
 
     // 打印每个query行的最大值
-    // log_stream << "Thread Block (" << thread_block.x << ", " << thread_block.y << "), Warp " 
-    //     << id_warp << " - Max Values per Query Row: ";
-    // for(u32 n=0;n<8;++n) {
-    //     log_stream << max_values[n] << " ";
-    // }
-    // log_stream << std::endl;
+    log_stream << "Thread Block (" << thread_block.x << ", " << thread_block.y << "), Warp " 
+        << id_warp << " - Max Values per Query Row: ";
+    for(u32 n=0;n<8;++n) {
+        log_stream << max_values[n] << " ";
+    }
+    log_stream << std::endl;
 }
