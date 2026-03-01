@@ -456,6 +456,7 @@ int main() {
 
     // 随机初始化qkv的值
     UniformRandomGenerator rand_gen;
+    rand_gen.seed(42);
     if (USE_DEBUG_MAT) {
         init_matrix_with_order<MainType>(query, TOTAL_SIZE, 4096);
         init_matrix_with_order<MainType>(key, TOTAL_SIZE, 4096);
