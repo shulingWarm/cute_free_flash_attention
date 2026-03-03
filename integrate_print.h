@@ -72,6 +72,26 @@ void print_softmax(T* query, T* key, T* value,
         max_values[n] = temp_max;
     }
 
+    // 遍历每个query，计算指数和
+    float query_sum[8] = {0.0f};
+    for(u32 id_query=0;id_query<8;++id_query) {
+        // 临时的指数和
+        float temp_exp_sum = 0.0f;
+        // 遍历当前的query在每个key上的分数
+        for(u32 id_key=0;id_key<16;++id_key) {
+            // 取出当前位置的数值
+            float temp_value = output[id_key*8+id_query];
+            // 减掉最大值再叠加指数和
+            temp_exp_sum += expf(temp_value - max_values[id_query]);
+        }
+        query_sum[id_query] = temp_exp_sum;
+    }
+
+    // 打印8个query的指数和
+    for(u32 id_query=0;id_query<8;++id_query) {
+        printf("query_sum[%d] = %f\n", id_query, query_sum[id_query]);
+    }
+
     // // 打印每个query行的最大值
     // log_stream << "Thread Block (" << thread_block.x << ", " << thread_block.y << "), Warp " 
     //     << id_warp << " - Max Values per Query Row: ";

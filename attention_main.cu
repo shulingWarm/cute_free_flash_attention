@@ -299,7 +299,7 @@ __global__ void flash_attention(
         for(u32 id_query_row=0;id_query_row<QUERY_NUM_FOR_MMA;++id_query_row) {
             // 当前query行的求和
             float temp_sum = expf(mma_output_reg[id_query_row] - max_value_each_query[id_query_row]) + 
-                expf(mma_output_reg[id_query_row+2] - max_value_each_query[1]);
+                expf(mma_output_reg[id_query_row+2] - max_value_each_query[id_query_row]);
             // 用蝶形运算求和
             #pragma unroll
             for(u32 id_step=0;id_step<QUERY_SUM_XOR_NUM;++id_step) {
@@ -313,7 +313,7 @@ __global__ void flash_attention(
         }
 
         // 对于前4个线程，打印它的指数和
-        if (blockIdx.x == 12 && blockIdx.y == 7 && blockIdx.z == 0 && id_warp == 1 && in_warp_offset < 4) {
+        if (blockIdx.x == 7 && blockIdx.y == 12 && blockIdx.z == 0 && id_warp == 1 && in_warp_offset < 4) {
             printf("query sum in thread %d %f %f\n", threadIdx.x, score_sum[0], score_sum[1]);
         }
 
