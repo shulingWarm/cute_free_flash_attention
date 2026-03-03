@@ -2,10 +2,8 @@
 #include"rand_generator.h"
 #include<cuda_runtime.h>
 #include <cutlass/bfloat16.h>
-
-using bf16 = cutlass::bfloat16_t;
-
-using u32=unsigned int;
+#include"integrate_print.h"
+#include"types.h"
 
 #define DEBUG_FLAG
 
@@ -301,7 +299,7 @@ __global__ void flash_attention(
         for(u32 id_query_row=0;id_query_row<QUERY_NUM_FOR_MMA;++id_query_row) {
             // 当前query行的求和
             float temp_sum = expf(mma_output_reg[id_query_row] - max_value_each_query[id_query_row]) + 
-                expf(mma_output_reg[id_query_row+2] - max_value_each_query[1]);
+                expf(mma_output_reg[id_query_row+2] - max_value_each_query[id_query_row]);
             // 用蝶形运算求和
             #pragma unroll
             for(u32 id_step=0;id_step<QUERY_SUM_XOR_NUM;++id_step) {
@@ -312,6 +310,11 @@ __global__ void flash_attention(
             // 叠加求和的历史数据
             score_sum[id_query_row] = score_sum[id_query_row]*
                 expf(max_value_query_bak[id_query_row] - max_value_each_query[id_query_row]) + temp_sum;
+        }
+
+        // 对于前4个线程，打印它的指数和
+        if (blockIdx.x == 7 && blockIdx.y == 12 && blockIdx.z == 0 && id_warp == 1 && in_warp_offset < 4) {
+            printf("query sum in thread %d %f %f\n", threadIdx.x, score_sum[0], score_sum[1]);
         }
 
         // 把output reg里面的数据正式换成attention score
@@ -333,6 +336,8 @@ __global__ void flash_attention(
             *((T*)mma_b_reg + id_mma_read) = (T)__shfl_sync(u32(-1), 
                 mma_output_reg[target_vid], target_tid);
         }
+
+#if 0
 
         // 把value从全局内存加载到共享内存
         // 直接把复制key的命令抄过来就可以了
@@ -405,7 +410,7 @@ __global__ void flash_attention(
                         2*(id_value/4) + ((in_warp_offset/4)%2);
                     u32 target_thread = 8*(in_warp_offset%4) + 4*(id_value%2) + in_warp_offset/8;
                     // 取出对应的数值
-                    f16_mma_a_reg[id_value] = __shfl_sync(u32(-1), 
+                    f16_mma_a_reg[id_value] = (T)__shfl_sync(u32(-1), 
                         f16_mma_a_reg_temp[target_value], target_thread);
                 }
             }
@@ -423,6 +428,7 @@ __global__ void flash_attention(
                     "r"(mma_b_reg[0]),  "r"(mma_b_reg[1]),
                     "f"(mma_output_reg[0]),  "f"(mma_output_reg[1]),  "f"(mma_output_reg[2]),  "f"(mma_output_reg[3]));
         }
+#endif
     }
 }
 
@@ -436,14 +442,14 @@ int main() {
     constexpr u32 THREAD_PER_BLOCK = 128;
 
     // 使用debug矩阵的情况下，将矩阵改成使用顺序赋值
-    constexpr bool USE_DEBUG_MAT = 
-#ifdef DEBUG_FLAG
-        true;
-#else
-        false;
-#endif
+    constexpr bool USE_DEBUG_MAT = false;
+// #ifdef DEBUG_FLAG
+//         true;
+// #else
+//         false;
+// #endif
 
-    using MainType = unsigned short int;
+    using MainType = bf16;
 
     // 初始化qkvo 四个tensor，大小都相同 
     MainType* query = (MainType*)malloc(TOTAL_SIZE * sizeof(MainType));
@@ -453,6 +459,7 @@ int main() {
 
     // 随机初始化qkv的值
     UniformRandomGenerator rand_gen;
+    rand_gen.seed(42);
     if (USE_DEBUG_MAT) {
         init_matrix_with_order<MainType>(query, TOTAL_SIZE, 4096);
         init_matrix_with_order<MainType>(key, TOTAL_SIZE, 4096);
@@ -518,16 +525,18 @@ int main() {
     cudaMemcpy(debug_tensor_cpu, debug_tensor, DEBUG_TENSOR_SIZE * sizeof(u32), cudaMemcpyDeviceToHost);
 
     // 打印debug tensor的内容
-    for(u32 id_row=0;id_row<32;++id_row) {
-        // 当前行的头指针
-        u32* row_ptr = debug_tensor_cpu + id_row * 64;
-        // 转换成main type的指针
-        MainType* main_type_ptr = (MainType*)row_ptr;
-        // 遍历打印每个数据
-        for(u32 id_data=0;id_data<128;++id_data) {
-            std::cout<<main_type_ptr[id_data]<<"\t";
-        }
-        std::cout<<std::endl;
-    }
+    // for(u32 id_row=0;id_row<32;++id_row) {
+    //     // 当前行的头指针
+    //     u32* row_ptr = debug_tensor_cpu + id_row * 64;
+    //     // 转换成main type的指针
+    //     MainType* main_type_ptr = (MainType*)row_ptr;
+    //     // 遍历打印每个数据
+    //     for(u32 id_data=0;id_data<128;++id_data) {
+    //         std::cout<<main_type_ptr[id_data]<<"\t";
+    //     }
+    //     std::cout<<std::endl;
+    // }
 #endif
+    print_softmax(query, key, value, {7,12,0}, 1, SEQ_LEN, HEAD_NUM, HEAD_DIM);
 }
+
