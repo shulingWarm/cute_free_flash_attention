@@ -312,14 +312,15 @@ __global__ void flash_attention(
                 expf(max_value_query_bak[id_query_row] - max_value_each_query[id_query_row]) + temp_sum;
         }
 
-        // 对于前4个线程，打印它的指数和
-        if (blockIdx.x == 7 && blockIdx.y == 12 && blockIdx.z == 0 && id_warp == 1 && in_warp_offset < 4) {
-            printf("query sum in thread %d %f %f\n", threadIdx.x, score_sum[0], score_sum[1]);
-        }
-
         // 把output reg里面的数据正式换成attention score
         for(u32 id_reg=0;id_reg<THREAD_OUTPUT_REG_SIZE;++id_reg) {
             mma_output_reg[id_reg] = expf(mma_output_reg[id_reg] - max_value_each_query[id_reg&1]) / score_sum[id_reg&1];
+        }
+
+        // 保存output attention score
+        if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1) {
+            printf("attention score in %d: %f %f %f %f\n", threadIdx.x, 
+                mma_output_reg[0], mma_output_reg[1], mma_output_reg[2], mma_output_reg[3]);
         }
 
         // 更新query最大值的数据
