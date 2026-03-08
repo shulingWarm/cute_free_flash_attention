@@ -338,6 +338,8 @@ __global__ void flash_attention(
         {
             // 当前轮次访问value数据的头指针
             T* value_head_ptr = value + blockIdx.z * seq_len * HEAD_NUM * HEAD_DIM + 
+                four_block_row_id*FOUR_BLOCK_ROW_SIZE_KEY*U32_HEAD_DIM +
+                blockIdx.y * seq_len * HEAD_DIM +
                 (id_loop*MMA_M_SIZE) * HEAD_DIM;
             u32* u32_value_head_ptr = ((u32*)value_head_ptr) + four_block_col_id*FOUR_BLOCK_COL_SIZE +
                 four_block_row_id*FOUR_BLOCK_ROW_SIZE_KEY*U32_HEAD_DIM;

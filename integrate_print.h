@@ -119,13 +119,15 @@ void print_softmax_result(T* query, T* key, T* value,
     // query的头指针
     T* query_head = query + query_offset;
 
+    T* key_head = key + thread_block.y*seq_len*head_dim;
+
     // 初始化矩阵相乘结果的矩阵
     float output[8*16] = {0.0f};
     
     // 执行完整的8次循环
     for(u32 id_loop=0;id_loop<8;++id_loop) {
         // 准备当前轮次的循环指针
-        T* curr_key_head = key + 16*id_loop;
+        T* curr_key_head = key_head + 16*id_loop;
         // 当前轮次的query头指针
         T* loop_query_head = query_head + 16*id_loop;
         // 执行矩阵相乘的计算
