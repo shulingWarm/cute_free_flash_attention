@@ -192,3 +192,28 @@ void print_softmax_result(T* query, T* key, T* value,
         log_stream << std::endl;
     }
 }
+
+// 打印原始的value矩阵
+template<class T>
+void print_value_layout(T* query, T* key, T* value,
+    // 打印时关注的线程块
+    ThreadBlock thread_block,
+    u32 id_warp,
+    u32 seq_len,
+    u32 head_num=32,
+    u32 head_dim=128,
+    // 在参数里面添加一个输出流用于打印log
+    std::ostream& log_stream = std::cout) {
+    // value矩阵在当前head id上的头指针
+    u32 value_offset = thread_block.y*seq_len*head_dim;
+    T* value_head = value + value_offset;
+    
+    // 打印value的第一组16*16的数据
+    for(u32 id_row=0;id_row<16;++id_row) {
+        for(u32 id_col=0;id_col<16;++id_col) {
+            log_stream << (float)value_head[id_row*head_dim+id_col] << " ";
+        }
+        log_stream << std::endl;
+    }
+    log_stream << std::endl;
+}

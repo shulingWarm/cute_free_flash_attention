@@ -540,6 +540,7 @@ int main() {
     //     std::cout<<std::endl;
     // }
 #endif
-    print_softmax_result(query, key, value, {7,12,0}, 1, SEQ_LEN, HEAD_NUM, HEAD_DIM);
+    // print_softmax_result(query, key, value, {7,12,0}, 1, SEQ_LEN, HEAD_NUM, HEAD_DIM);
+    print_value_layout(query, key, value, {7,12,0}, 1, SEQ_LEN, HEAD_NUM, HEAD_DIM);
 }
 
