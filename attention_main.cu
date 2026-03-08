@@ -317,12 +317,6 @@ __global__ void flash_attention(
             mma_output_reg[id_reg] = expf(mma_output_reg[id_reg] - max_value_each_query[id_reg&1]) / score_sum[id_reg&1];
         }
 
-        // 保存output attention score
-        if(blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp==1) {
-            printf("attention score in %d: %f %f %f %f\n", threadIdx.x, 
-                mma_output_reg[0], mma_output_reg[1], mma_output_reg[2], mma_output_reg[3]);
-        }
-
         // 更新query最大值的数据
         max_value_query_bak[0] = max_value_each_query[0];
         max_value_query_bak[1] = max_value_each_query[1];
@@ -337,8 +331,6 @@ __global__ void flash_attention(
             *((T*)mma_b_reg + id_mma_read) = (T)__shfl_sync(u32(-1), 
                 mma_output_reg[target_vid], target_tid);
         }
-
-#if 0
 
         // 把value从全局内存加载到共享内存
         // 直接把复制key的命令抄过来就可以了
@@ -384,8 +376,11 @@ __global__ void flash_attention(
             }
         }
 
-        // attention score * V的主循环
-        for(u32 id_sv_loop=0;id_sv_loop<MMA_K_LOOP_NUM;++id_sv_loop) {
+        // 确保key数据加载完成
+        __syncthreads();
+
+        // attention score * V的主循环 默认的循环次数是 MMA_K_LOOP_NUM，，为了debug临时改成1
+        for(u32 id_sv_loop=0;id_sv_loop<1;++id_sv_loop) {
             // TO-DO 每一层计算都需要把output矩阵归零
             // 当前循环层中value矩阵的头指针
             u32* value_shared_head = (key_shared_u32_ptr) + 
@@ -415,7 +410,15 @@ __global__ void flash_attention(
                         f16_mma_a_reg_temp[target_value], target_thread);
                 }
             }
-            
+
+            // 打印每个线程的value的排布
+            if (blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp == 1) {
+                // 打印 f16_mma_a_reg 的内容，针对每个线程 一次性打印
+                T* f16_mma_a_reg = (T*)mma_a_reg;
+                printf("thread %d: %f, %f, %f, %f\n", threadIdx.x, 
+                    (float)f16_mma_a_reg[0], (float)f16_mma_a_reg[1], 
+                    (float)f16_mma_a_reg[2], (float)f16_mma_a_reg[3]);
+            }
 
             // 执行mma计算
             asm volatile(
@@ -429,7 +432,6 @@ __global__ void flash_attention(
                     "r"(mma_b_reg[0]),  "r"(mma_b_reg[1]),
                     "f"(mma_output_reg[0]),  "f"(mma_output_reg[1]),  "f"(mma_output_reg[2]),  "f"(mma_output_reg[3]));
         }
-#endif
     }
 }
 
