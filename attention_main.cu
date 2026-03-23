@@ -394,23 +394,34 @@ __global__ void flash_attention(
             {
                 // 用于复制mma_reg的寄存器
                 u32 mma_a_reg_temp[U32_MMA_A_THREAD_SIZE];
+                T* f16_mma_a_reg_temp = (T*)mma_a_reg_temp;
                 // 执行寄存器复制 但不一样的是这里会复制到临时矩阵
                 #pragma unroll
                 for(u32 id_mma_read=0;id_mma_read<U32_MMA_A_THREAD_SIZE;++id_mma_read) {
                     mma_a_reg_temp[id_mma_read] = value_shared_head[id_mma_read*WARP_SIZE];
                 }
+
+                // 打印交换顺序前的32个线程里面的数据内容
+                if (blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp == 1) {
+                    // 打印 f16_mma_a_reg 的内容，针对每个线程 一次性打印
+                    printf("src thread %d: %f, %f, %f, %f, %f, %f, %f, %f\n", threadIdx.x, 
+                        (float)f16_mma_a_reg_temp[0], (float)f16_mma_a_reg_temp[1], 
+                        (float)f16_mma_a_reg_temp[2], (float)f16_mma_a_reg_temp[3], 
+                        (float)f16_mma_a_reg_temp[4], (float)f16_mma_a_reg_temp[5], 
+                        (float)f16_mma_a_reg_temp[6], (float)f16_mma_a_reg_temp[7]);
+                }
+                
                 // 为了后续的寄存器计算，准备T*类型的矩阵
                 T* f16_mma_a_reg = (T*)mma_a_reg;
-                T* f16_mma_a_reg_temp = (T*)mma_a_reg_temp;
                 // 这里需要执行寄存器的交换，用来把它等效成转置后的V矩阵
                 for(u32 id_value=0;id_value<MMA_A_THREAD_SIZE;++id_value) {
                     // 计算target的value和thread
-                    u32 target_value = 4*((id_value/2)%2) + 
-                        2*(id_value/4) + ((in_warp_offset/4)%2);
-                    u32 target_thread = 8*(in_warp_offset%4) + 4*(id_value%2) + in_warp_offset/8;
+                    u32 target_thread = (in_warp_offset%4)*8 + (id_value%2)*4 + in_warp_offset/8;
+                    u32 target_value = ((id_value/2)%2)*2 + id_value/4;
+                    u32 inner_offset = (in_warp_offset/4)%2;
                     // 取出对应的数值
-                    f16_mma_a_reg[id_value] = (T)__shfl_sync(u32(-1), 
-                        f16_mma_a_reg_temp[target_value], target_thread);
+                    u32 temp_value = __shfl_sync(u32(-1), mma_a_reg_temp[target_value], target_thread);
+                    f16_mma_a_reg[id_value] = ((T*)(&temp_value))[inner_offset];
                 }
             }
 
@@ -418,9 +429,11 @@ __global__ void flash_attention(
             if (blockIdx.x==7 && blockIdx.y==12 && blockIdx.z==0 && id_warp == 1) {
                 // 打印 f16_mma_a_reg 的内容，针对每个线程 一次性打印
                 T* f16_mma_a_reg = (T*)mma_a_reg;
-                printf("thread %d: %f, %f, %f, %f\n", threadIdx.x, 
+                printf("thread %d: %f, %f, %f, %f, %f, %f, %f, %f\n", threadIdx.x, 
                     (float)f16_mma_a_reg[0], (float)f16_mma_a_reg[1], 
-                    (float)f16_mma_a_reg[2], (float)f16_mma_a_reg[3]);
+                    (float)f16_mma_a_reg[2], (float)f16_mma_a_reg[3], 
+                    (float)f16_mma_a_reg[4], (float)f16_mma_a_reg[5], 
+                    (float)f16_mma_a_reg[6], (float)f16_mma_a_reg[7]);
             }
 
             // 执行mma计算
